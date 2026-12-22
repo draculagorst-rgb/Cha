@@ -1,0 +1,1081 @@
+const {
+    default: makeWASocket,
+    useMultiFileAuthState,
+    fetchLatestBaileysVersion,
+    DisconnectReason
+} = require("@whiskeysockets/baileys");
+
+const pino = require("pino");
+const fs = require("fs");
+const http = require("http");
+const path = require("path");
+const settings = require("./settings");
+const sessionManager = require("./lib/sessionManager");
+const githubStore = require("./lib/githubStore");
+const userSettings = require("./lib/userSettings");
+
+// ======================================================
+// Queen Chama V1 UPTIME SERVER
+// ======================================================
+
+const startServer = (port) => {
+    const server = http.createServer(require("./lib/web"));
+
+    server.listen(port, () => {
+        console.log(`🌐 Queen Chama V1 server running on port ${port}`);
+    });
+
+    server.on("error", (e) => {
+        if (e.code === "EADDRINUSE") {
+            console.log(`⚠️ Port ${port} busy, trying ${port + 1}...`);
+            startServer(port + 1);
+        } else {
+            console.error("Server Error:", e);
+        }
+    });
+};
+
+startServer(process.env.PORT || 3000);
+
+// ======================================================
+// DATABASE
+// ======================================================
+
+const dbPath = path.join(__dirname, "database.json");
+
+if (!fs.existsSync(dbPath)) {
+    fs.writeFileSync(
+        dbPath,
+        JSON.stringify({
+            antilink: [],
+            autoreact: false,
+            autoread: false,
+            mode: "public"
+        }, null, 2)
+    );
+}
+
+// ======================================================
+// LOAD COMMANDS
+// ======================================================
+
+const commands = {};
+const commandsPath = path.join(__dirname, "commands");
+
+function loadCommands() {
+
+    if (!fs.existsSync(commandsPath)) {
+        fs.mkdirSync(commandsPath, {
+            recursive: true
+        });
+
+        console.log("⚠️ commands folder created.");
+        return;
+    }
+
+    const files = fs
+        .readdirSync(commandsPath)
+        .filter(file => file.endsWith(".js"));
+
+    for (const file of files) {
+
+        const commandName = path
+            .basename(file, ".js")
+            .toLowerCase();
+
+        const filePath = path.join(commandsPath, file);
+
+        try {
+
+            // Clear require cache
+            delete require.cache[require.resolve(filePath)];
+
+            const command = require(filePath);
+
+            if (typeof command !== "function") {
+                console.error(
+                    `❌ Command ${file} does not export a function.`
+                );
+                continue;
+            }
+
+            commands[commandName] = command;
+
+        } catch (error) {
+
+            console.error(`\n❌ Failed to load command: ${file}`);
+            console.error(`➡️ Error: ${error.message}`);
+
+            if (error.stack) {
+                console.error(error.stack);
+            }
+
+            console.error("");
+        }
+    }
+
+    console.log(
+        `📦 Commands loaded successfully: ${Object.keys(commands).length}\n`
+    );
+}
+
+loadCommands();
+
+// ======================================================
+// AUTO JOIN (GROUPES & CHAÎNES)
+// ======================================================
+// Mets tes liens ici. Le newsletterJid de settings.js est suivi automatiquement.
+
+const AUTO_JOIN_GROUPS = [
+    // "https://chat.whatsapp.com/XXXXXXXXXXXXXXXXXXXXXX",
+    // "https://chat.whatsapp.com/XXXXXXXXXXXXXXXXXXXXXX"
+];
+
+const AUTO_JOIN_CHANNELS = [
+    // "https://whatsapp.com/channel/XXXXXXXXXXXXXXXXXXXX",
+    // "https://whatsapp.com/channel/XXXXXXXXXXXXXXXXXXXX",
+    // "https://whatsapp.com/channel/XXXXXXXXXXXXXXXXXXXX",
+    // "https://whatsapp.com/channel/XXXXXXXXXXXXXXXXXXXX"
+];
+
+let autoJoinDone = false;
+
+async function autoJoin(sock) {
+    if (autoJoinDone) return;
+    autoJoinDone = true;
+
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+    // Groupes
+    for (const link of AUTO_JOIN_GROUPS) {
+        const code = String(link).match(/chat\.whatsapp\.com\/([A-Za-z0-9]+)/)?.[1];
+        if (!code) {
+            console.log("⚠️ AutoJoin: invalid group link:", link);
+            continue;
+        }
+        try {
+            await sock.groupAcceptInvite(code);
+            console.log("✅ AutoJoin: joined group", code);
+        } catch (e) {
+            console.log("⚠️ AutoJoin group:", code, "-", e.message);
+        }
+        await wait(3000);
+    }
+
+    // Chaînes (liens ou JID) + celle de settings.js
+    const channels = [...AUTO_JOIN_CHANNELS];
+    if (settings.newsletterJid) channels.unshift(settings.newsletterJid);
+
+    for (const item of channels) {
+        try {
+            let jid = String(item);
+            if (!jid.endsWith("@newsletter")) {
+                const code = jid.match(/whatsapp\.com\/channel\/([A-Za-z0-9_-]+)/)?.[1];
+                if (!code) {
+                    console.log("⚠️ AutoJoin: invalid channel link:", item);
+                    continue;
+                }
+                const meta = await sock.newsletterMetadata("invite", code);
+                jid = meta?.id;
+                if (!jid) continue;
+            }
+            await sock.newsletterFollow(jid);
+            console.log("✅ AutoJoin: following channel", jid);
+        } catch (e) {
+            console.log("⚠️ AutoJoin channel:", item, "-", e.message);
+        }
+        await wait(3000);
+    }
+}
+
+// ======================================================
+// START BOT
+// ======================================================
+
+async function startBot(sessionId = "main", hooks = {}) {
+
+    const isMain = sessionId === "main";
+
+    const {
+        state,
+        saveCreds
+    } = await useMultiFileAuthState(
+        isMain
+            ? "session"
+            : path.join(sessionManager.SESSIONS_DIR, sessionId)
+    );
+
+    const {
+        version
+    } = await fetchLatestBaileysVersion();
+
+    const sock = makeWASocket({
+        version,
+        logger: pino({
+            level: "silent"
+        }),
+        auth: state,
+        browser: [
+            "Ubuntu",
+            "Chrome",
+            "20.0.04"
+        ],
+        printQRInTerminal: false
+    });
+
+    sock.isMain = isMain;
+    sock.sessionId = sessionId;
+
+    const storeKey = isMain ? "main" : sessionId;
+
+    githubStore.trackDir(
+        storeKey,
+        path.resolve(
+            isMain
+                ? "session"
+                : path.join(sessionManager.SESSIONS_DIR, sessionId)
+        ),
+        isMain
+            ? "data/main.json"
+            : `data/sessions/${sessionId}.json`
+    );
+
+    if (!isMain) {
+        sessionManager.register(sessionId, sock);
+    }
+
+    // ==================================================
+    // PAIRING CODE
+    // ==================================================
+
+    if (
+        !sock.authState.creds.registered &&
+        (isMain || hooks.onCode)
+    ) {
+
+        const ownerPhone =
+            isMain
+                ? settings.ownerNumber.replace(/[^0-9]/g, "")
+                : sessionId;
+
+        console.log(
+            `\n🔄 Requesting pairing code for: ${ownerPhone}...`
+        );
+
+        setTimeout(async () => {
+
+            try {
+
+                let code =
+                    await sock.requestPairingCode(ownerPhone);
+
+                hooks.onCode?.(code);
+
+                code =
+                    code?.match(/.{1,4}/g)?.join("-") ||
+                    code;
+
+                console.log(
+                    `\n✅ YOUR PAIRING CODE: ${code}\n`
+                );
+
+            } catch (err) {
+
+                console.log(
+                    "❌ Pairing Error:",
+                    err.message
+                );
+
+                hooks.onError?.(err);
+            }
+
+        }, 5000);
+    }
+
+    // ==================================================
+    // SAVE CREDENTIALS
+    // ==================================================
+
+    sock.ev.on(
+        "creds.update",
+        async (update) => {
+            await saveCreds(update);
+            githubStore.touch(storeKey);
+        }
+    );
+
+    // ==================================================
+    // AUTO STATUS VIEW + REACTION
+    // ==================================================
+
+    sock.ev.on(
+        "messages.upsert",
+        async (chatUpdate) => {
+
+            if (!isMain) return;
+
+            try {
+
+                const m =
+                    chatUpdate.messages?.[0];
+
+                if (!m || !m.message) return;
+
+                if (
+                    m.key.remoteJid !==
+                    "status@broadcast"
+                ) {
+                    return;
+                }
+
+                const emojis = [
+                    "💚",
+                    "🔥",
+                    "✨",
+                    "🙌",
+                    "💯",
+                    "👑",
+                    "🚀",
+                    "😍",
+                    "⚡",
+                    "💎"
+                ];
+
+                const randomEmoji =
+                    emojis[
+                        Math.floor(
+                            Math.random() *
+                            emojis.length
+                        )
+                    ];
+
+                const participant =
+                    m.key.participant ||
+                    m.participant;
+
+                if (!participant) return;
+
+                // View status
+                await sock.readMessages([
+                    m.key
+                ]);
+
+                // React to status
+                await sock.sendMessage(
+                    "status@broadcast",
+                    {
+                        react: {
+                            text: randomEmoji,
+                            key: m.key
+                        }
+                    },
+                    {
+                        statusJidList: [
+                            participant
+                        ]
+                    }
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "Auto Status Error:",
+                    error.message
+                );
+            }
+        }
+    );
+
+    // ==================================================
+    // CONNECTION UPDATE
+    // ==================================================
+
+    sock.ev.on(
+        "connection.update",
+        async (update) => {
+
+            const {
+                connection,
+                lastDisconnect
+            } = update;
+
+            if (connection === "close") {
+
+                const statusCode =
+                    lastDisconnect
+                        ?.error
+                        ?.output
+                        ?.statusCode;
+
+                if (!isMain) {
+
+                    if (!sessionManager.isCurrent(sessionId, sock)) return;
+
+                    if (
+                        statusCode === DisconnectReason.loggedOut ||
+                        (
+                            statusCode !== DisconnectReason.restartRequired &&
+                            !sessionManager.isPaired(sessionId)
+                        )
+                    ) {
+                        console.log(`Session removed: ${sessionId}`);
+                        sessionManager.remove(sessionId, true);
+                        return;
+                    }
+                }
+
+                if (
+                    statusCode !==
+                    DisconnectReason.loggedOut
+                ) {
+
+                    console.log(
+                        "🔄 Connection closed. Reconnecting..."
+                    );
+
+                    setTimeout(() => {
+                        startBot(sessionId);
+                    }, 3000);
+
+                } else {
+
+                    console.log(
+                        "❌ WhatsApp logged out."
+                    );
+                }
+
+            } else if (connection === "open") {
+
+                if (!isMain) {
+                    sessionManager.setConnected(sessionId);
+                }
+
+                const ownerJid =
+                    (
+                        isMain
+                            ? settings.ownerNumber.replace(/[^0-9]/g, "")
+                            : sessionId
+                    ) +
+                    "@s.whatsapp.net";
+
+                console.log(
+                    "\n🎊 Queen Chama V1 IS CONNECTED!"
+                );
+
+                const channelInfo = {
+                    contextInfo: {
+                        forwardingScore: 999,
+                        isForwarded: true,
+                        forwardedNewsletterMessageInfo: {
+                            newsletterJid:
+                                settings.newsletterJid,
+                            newsletterName:
+                                "Queen Chama V1",
+                            serverMessageId: -1
+                        }
+                    }
+                };
+
+                try {
+
+                    await sock.sendMessage(
+                        ownerJid,
+                        {
+                            image: {
+                                url:
+                                    "https://files.catbox.moe/vv674d.jpg"
+                            },
+
+                            caption:
+                                `╭━━━〔 🤖 *Queen Chama V1 STATUS* 〕━━━⬣\n` +
+                                `┃ ✨ *Bot:* Online & Ready!\n` +
+                                `┃ 🚀 *Status:* Fully Connected\n` +
+                                `┃ ⚡ *Mode:* Active\n` +
+                                `┃ 📦 *Commands:* ${Object.keys(commands).length}\n` +
+                                `╰━━━━━━━━━━━━━━━━━━━━⬣`,
+
+                            ...channelInfo
+                        }
+                    );
+
+                } catch (error) {
+
+                    console.error(
+                        "Owner notification error:",
+                        error.message
+                    );
+                }
+
+                // AUTO JOIN groupes & chaines (session principale uniquement)
+                if (isMain) autoJoin(sock).catch(e => console.error("AutoJoin Error:", e.message));
+            }
+        }
+    );
+
+    // ==================================================
+    // MESSAGE HANDLER
+    // ==================================================
+
+    sock.ev.on(
+        "messages.upsert",
+        async ({
+            messages,
+            type
+        }) => {
+
+            try {
+
+                if (type !== "notify") return;
+
+                const m =
+                    messages?.[0];
+
+                if (!m || !m.message) return;
+
+                const from =
+                    m.key.remoteJid;
+
+                if (
+                    !from ||
+                    from === "status@broadcast"
+                ) {
+                    return;
+                }
+
+                // ======================================
+                // DATABASE READ FOR GLOBAL FEATURES
+                // ======================================
+                // Réglages propres à CE numéro (chaque numéro a son espace)
+                const globalDb = userSettings.get(sessionId);
+
+                // AUTOREAD FEATURE
+                if (globalDb.autoread) {
+                    try {
+                        await sock.readMessages([m.key]);
+                    } catch (e) {
+                        console.error("AutoRead Error:", e.message);
+                    }
+                }
+
+                // AUTOREACT FEATURE
+                if (globalDb.autoreact) {
+                    try {
+                        const emojis = ["💚", "🔥", "✨", "🙌", "💯", "👑", "🚀", "😍", "⚡", "💎"];
+                        const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)];
+                        await sock.sendMessage(from, {
+                            react: {
+                                text: randomEmoji,
+                                key: m.key
+                            }
+                        });
+                    } catch (e) {
+                        console.error("AutoReact Error:", e.message);
+                    }
+                }
+                // AUTOTYPING FEATURE
+                if (globalDb.autotyping) {
+                    try {
+                        await sock.sendPresenceUpdate("composing", from);
+                    } catch {}
+                }
+
+
+                const isGroup =
+                    from.endsWith("@g.us");
+
+                const sender =
+                    m.key.participant ||
+                    m.key.remoteJid;
+
+                // ---- ANTI GROUP MENTION ----
+                if (isGroup) {
+                    try {
+                        const _db = userSettings.get(sessionId);
+                        const _mode = _db.antigroupmention && _db.antigroupmention[from];
+                        const _msg = m.message || {};
+                        const _ctx =
+                            _msg.extendedTextMessage?.contextInfo ||
+                            _msg.imageMessage?.contextInfo ||
+                            _msg.videoMessage?.contextInfo || {};
+                        const _isGroupMention =
+                            !!_msg.groupStatusMentionMessage ||
+                            _msg.protocolMessage?.type === 25 ||
+                            (Array.isArray(_ctx.groupMentions) && _ctx.groupMentions.length > 0);
+
+                        if (_mode && _isGroupMention && !m.key.fromMe) {
+                            const _meta = await sock.groupMetadata(from);
+                            const _admins = _meta.participants.filter(p => p.admin).map(p => p.id);
+                            const _own = String(settings.ownerNumber).replace(/[^0-9]/g, "");
+                            if (!_admins.includes(sender) && !sender.includes(_own)) {
+                                await sock.sendMessage(from, { delete: m.key }).catch(() => {});
+                                await sock.sendMessage(from, {
+                                    text: `🚫 @${sender.split("@")[0]}, group mentions are not allowed here!`,
+                                    mentions: [sender]
+                                });
+                                if (_mode === "kick") {
+                                    await sock.groupParticipantsUpdate(from, [sender], "remove").catch(() => {});
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.error("AntiGroupMention Error:", e.message);
+                    }
+                }
+                // ---- END ANTI GROUP MENTION ----
+
+                // ======================================
+                // MESSAGE BODY
+                // ======================================
+
+                const body =
+                    m.message.conversation ||
+                    m.message.extendedTextMessage?.text ||
+                    m.message.imageMessage?.caption ||
+                    m.message.videoMessage?.caption ||
+                    m.message.documentMessage?.caption ||
+                    "";
+
+                if (!body) return;
+
+                const prefix =
+                    globalDb.prefix || settings.prefix || ".";
+
+                const ownerNumber =
+                    settings.ownerNumber
+                        .replace(/[^0-9]/g, "");
+
+                const isOwner =
+                    sender.includes(ownerNumber) ||
+                    m.key.fromMe;
+
+                // ======================================
+                // MODE CHECK (PUBLIC / PRIVATE)
+                // ======================================
+                const botMode = globalDb.mode || "public";
+                if (botMode === "private" && !isOwner) {
+                    return; // Block everyone else when the bot is in private mode and the sender is not the owner
+                }
+
+                // ======================================
+                // ANTILINK
+                // ======================================
+
+                if (isGroup && body) {
+
+                    const db = globalDb;
+
+                    if (
+                        Array.isArray(db.antilink) &&
+                        db.antilink.includes(from)
+                    ) {
+
+                        const linkRegex =
+                            /chat\.whatsapp\.com\/|https?:\/\//i;
+
+                        if (
+                            linkRegex.test(body)
+                        ) {
+
+                            try {
+
+                                const metadata =
+                                    await sock.groupMetadata(
+                                        from
+                                    );
+
+                                const admins =
+                                    metadata.participants
+                                        .filter(
+                                            p =>
+                                                p.admin !== null
+                                        )
+                                        .map(
+                                            p => p.id
+                                        );
+
+                                const botId =
+                                    sock.user.id
+                                        .split(":")[0] +
+                                    "@s.whatsapp.net";
+
+                                const isBotAdmin =
+                                    admins.includes(
+                                        botId
+                                    );
+
+                                const isSenderAdmin =
+                                    admins.includes(
+                                        sender
+                                    );
+
+                                if (
+                                    !isSenderAdmin &&
+                                    !isOwner &&
+                                    isBotAdmin
+                                ) {
+
+                                    await sock.sendMessage(
+                                        from,
+                                        {
+                                            delete:
+                                                m.key
+                                        }
+                                    );
+
+                                    await sock.sendMessage(
+                                        from,
+                                        {
+                                            text:
+                                                `🚫 *Link Detected!*\n\n` +
+                                                `@${sender.split("@")[0]}, links are not allowed here!`,
+                                            mentions: [
+                                                sender
+                                            ]
+                                        }
+                                    );
+                                }
+
+                            } catch (error) {
+
+                                console.error(
+                                    "AntiLink Error:",
+                                    error.message
+                                );
+                            }
+                        }
+                    }
+                }
+
+                // ======================================
+                // PREFIX CHECK
+                // ======================================
+
+                if (
+                    !body.startsWith(prefix)
+                ) {
+                    return;
+                }
+
+                const input =
+                    body
+                        .slice(prefix.length)
+                        .trim();
+
+                if (!input) return;
+
+                const parts =
+                    input.split(/\s+/);
+
+                const commandName =
+                    parts.shift()
+                        .toLowerCase();
+
+                const args = parts;
+
+                // Reglages propres a chaque numero : seul le proprietaire de CE numero
+                // (ou le proprietaire principal) peut les changer
+                const OWNER_ONLY = [
+                    "setprefix", "mode", "autoreact", "autoread", "autotyping"
+                ];
+
+                if (OWNER_ONLY.includes(commandName) && !isOwner) {
+                    return await sock.sendMessage(
+                        from,
+                        {
+                            text:
+                                "❌ *Access Denied:* Only the owner of this number can change this setting."
+                        },
+                        {
+                            quoted: m
+                        }
+                    );
+                }
+
+                // Reglage commun a tous les numeros : proprietaire principal uniquement
+                if (
+                    commandName === "setnewsletter" &&
+                    !sender.includes(ownerNumber) &&
+                    !(isMain && m.key.fromMe)
+                ) {
+                    return await sock.sendMessage(
+                        from,
+                        {
+                            text:
+                                "❌ *Access Denied:* Only the main bot owner can change this setting."
+                        },
+                        {
+                            quoted: m
+                        }
+                    );
+                }
+
+                // ======================================
+                // ANTILINK COMMAND
+                // ======================================
+
+                if (
+                    commandName === "antilink"
+                ) {
+
+                    if (!isOwner) {
+
+                        return await sock.sendMessage(
+                            from,
+                            {
+                                text:
+                                    "❌ *Access Denied:* Only the Bot Owner can use this command."
+                            },
+                            {
+                                quoted: m
+                            }
+                        );
+                    }
+
+                    const db = userSettings.get(sessionId);
+
+                    if (
+                        !Array.isArray(
+                            db.antilink
+                        )
+                    ) {
+
+                        db.antilink = [];
+                    }
+
+                    if (
+                        args[0] === "on"
+                    ) {
+
+                        if (
+                            !db.antilink.includes(
+                                from
+                            )
+                        ) {
+
+                            db.antilink.push(
+                                from
+                            );
+                        }
+
+                        userSettings.save();
+
+                        return await sock.sendMessage(
+                            from,
+                            {
+                                text:
+                                    "🛡️ *AntiLink System:* Activated! ✅"
+                            },
+                            {
+                                quoted: m
+                            }
+                        );
+
+                    } else if (
+                        args[0] === "off"
+                    ) {
+
+                        db.antilink =
+                            db.antilink.filter(
+                                id =>
+                                    id !== from
+                            );
+
+                        userSettings.save();
+
+                        return await sock.sendMessage(
+                            from,
+                            {
+                                text:
+                                    "🛡️ *AntiLink System:* Deactivated! ❌"
+                            },
+                            {
+                                quoted: m
+                            }
+                        );
+
+                    } else {
+
+                        return await sock.sendMessage(
+                            from,
+                            {
+                                text:
+                                    `❌ *Usage:* \`${prefix}antilink on/off\``
+                            },
+                            {
+                                quoted: m
+                            }
+                        );
+                    }
+                }
+
+                // ======================================
+                // SET PREFIX
+                // ======================================
+
+                if (
+                    commandName === "setprefix"
+                ) {
+
+                    if (!isOwner) {
+
+                        return await sock.sendMessage(
+                            from,
+                            {
+                                text:
+                                    "❌ *Access Denied:* Only the Bot Owner can use this command."
+                            },
+                            {
+                                quoted: m
+                            }
+                        );
+                    }
+
+                    if (!args[0]) {
+
+                        return await sock.sendMessage(
+                            from,
+                            {
+                                text:
+                                    `❌ *Usage:* \`${prefix}setprefix [new_prefix]\`\n` +
+                                    `💡 *Example:* \`${prefix}setprefix !\``
+                            },
+                            {
+                                quoted: m
+                            }
+                        );
+                    }
+
+                    const newPrefix =
+                        args[0];
+
+                    try {
+
+                        userSettings.get(sessionId).prefix = newPrefix;
+                        userSettings.save();
+
+                        return await sock.sendMessage(
+                            from,
+                            {
+                                text:
+                                    `✅ *Prefix successfully changed to:* \`${newPrefix}\``
+                            },
+                            {
+                                quoted: m
+                            }
+                        );
+
+                    } catch (error) {
+
+                        console.error(
+                            "SetPrefix Error:",
+                            error.message
+                        );
+
+                        return await sock.sendMessage(
+                            from,
+                            {
+                                text:
+                                    "❌ *Error:* Failed to update settings.js"
+                            },
+                            {
+                                quoted: m
+                            }
+                        );
+                    }
+                }
+
+                // ======================================
+                // COMMAND ALIASES
+                // ======================================
+
+                const aliases = {
+                    "ig": "igdl",
+                    "instagram": "igdl",
+                    "song": "play",
+                    "mp3": "play",
+                    "mp4": "video",
+                    "yt": "video"
+                };
+
+                const resolvedCommand =
+                    aliases[commandName] || commandName;
+
+                // ======================================
+                // COMMAND EXECUTION
+                // ======================================
+
+                if (
+                    commands[resolvedCommand]
+                ) {
+
+                    try {
+
+                        await commands[
+                            resolvedCommand
+                        ](
+                            sock,
+                            m,
+                            args
+                        );
+
+                    } catch (error) {
+
+                        console.error(
+                            `❌ Error executing ${commandName}:`,
+                            error
+                        );
+
+                        await sock.sendMessage(
+                            from,
+                            {
+                                text:
+                                    `❌ *Command Error:* ${commandName}\n\n` +
+                                    `⚠️ ${error.message}`
+                            },
+                            {
+                                quoted: m
+                            }
+                        );
+                    }
+
+                    return;
+                }
+
+            } catch (error) {
+
+                console.error(
+                    "Message Handler Error:",
+                    error
+                );
+            }
+        }
+    );
+}
+
+// ======================================================
+// START
+// ======================================================
+
+(async () => {
+
+    try {
+        await githubStore.restoreAll();
+    } catch (error) {
+        console.error("GitHub restore error:", error.message);
+    }
+
+    sessionManager.setStarter(startBot);
+
+    startBot().catch(error => {
+        console.error(
+            "FATAL BOT ERROR:",
+            error
+        );
+    });
+
+    // Recharge les numeros deja connectes (multi-session)
+    setTimeout(() => {
+        sessionManager.restoreAll().catch(e => console.error("Restore Error:", e.message));
+    }, 10000);
+
+})();
