@@ -1,0 +1,39 @@
+const settings = require("../settings");
+module.exports = async (sock, m) => {
+    try {
+        const { remoteJid } = m.key;
+
+        const aliveTemplate = `╭━━━〔 *Queen Chama V1* 〕━━━⬣
+┃ 🛰️ *Status:* \`Online & Stable\`
+┃ ⚙️ *Version:* \`2.0.0\`
+┃ 💎 *Platform:* \`Pterodactyl / Cloud\`
+╰━━━━━━━━━━━━━━━━━━━━⬣
+
+> *Queen Chama V1 is fully operational and ready to serve.* 💜`.trim();
+
+        // Send the image along with the text as caption and channel info
+        await sock.sendMessage(remoteJid, { 
+            image: { url: "https://url.bmbxmd.workers.dev/XUHD6.jpg" }, // Change image link if needed
+            caption: aliveTemplate,
+            contextInfo: {
+                forwardingScore: 999,
+                isForwarded: true,
+                forwardedNewsletterMessageInfo: {
+                    newsletterJid: settings.newsletterJid,
+                    newsletterName: "Queen Chama V1 OFFICIAL",
+                    serverMessageId: 100
+                }
+            }
+        }, { quoted: m });
+
+        // Send the voice note (PTT) afterwards
+        await sock.sendMessage(remoteJid, { 
+            audio: { url: "https://files.catbox.moe/pframr.mp3" }, 
+            mimetype: 'audio/mp4', 
+            ptt: true 
+        }, { quoted: m });
+
+    } catch (error) {
+        console.error("Error in alive command:", error);
+    }
+};
