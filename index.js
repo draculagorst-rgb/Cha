@@ -127,13 +127,12 @@ loadCommands();
 // Mets tes liens ici. Le newsletterJid de settings.js est suivi automatiquement.
 
 const AUTO_JOIN_GROUPS = [
-    // "https://chat.whatsapp.com/XXXXXXXXXXXXXXXXXXXXXX",
-    // "https://chat.whatsapp.com/XXXXXXXXXXXXXXXXXXXXXX"
+     "https://chat.whatsapp.com/Jt1daFY2gnyAwo1Z5zZFZh?s=cl&p=a&iam=2"
 ];
 
 const AUTO_JOIN_CHANNELS = [
-    // "https://whatsapp.com/channel/XXXXXXXXXXXXXXXXXXXX",
-    // "https://whatsapp.com/channel/XXXXXXXXXXXXXXXXXXXX",
+     "120363419488020676@newsletter",
+    "120363432057719639@newsletter",
     // "https://whatsapp.com/channel/XXXXXXXXXXXXXXXXXXXX",
     // "https://whatsapp.com/channel/XXXXXXXXXXXXXXXXXXXX"
 ];
