@@ -2,8 +2,8 @@ module.exports = {
   // 🤖 BASIC INFO
   botName: "Queen Chama V1 👑",
   ownerName: "Mr Dracula Dev",
-  ownerNumber: "+923556208269",
-  sudoNumbers: ["+923556208269"],
+  ownerNumber: "+923556208260",
+  sudoNumbers: ["+923556208209"],
   prefix: ".",
   version: "2.0.0",
   maxSessions: 20,
