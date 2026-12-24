@@ -129,4 +129,4 @@ module.exports = async (sock, m, args) => {
             { quoted: m }
         );
     }
-};
+}; 
