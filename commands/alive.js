@@ -13,7 +13,7 @@ module.exports = async (sock, m) => {
 
         // Send the image along with the text as caption and channel info
         await sock.sendMessage(remoteJid, { 
-            image: { url: "https://url.bmbxmd.workers.dev/XUHD6.jpg" }, // Change image link if needed
+            image: { url: require("../settings").images.alive }, // Change image link if needed
             caption: aliveTemplate,
             contextInfo: {
                 forwardingScore: 999,
@@ -28,7 +28,7 @@ module.exports = async (sock, m) => {
 
         // Send the voice note (PTT) afterwards
         await sock.sendMessage(remoteJid, { 
-            audio: { url: "https://files.catbox.moe/pframr.mp3" }, 
+            audio: { url: require("../settings").aliveAudio }, 
             mimetype: 'audio/mp4', 
             ptt: true 
         }, { quoted: m });
