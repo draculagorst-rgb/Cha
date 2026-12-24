@@ -40,7 +40,7 @@ module.exports = async (sock, m) => {
             externalAdReply: {
                 title: "Queen Chama V1 UPTIME ⏱️",
                 body: `Active for: ${uptime}`,
-                thumbnailUrl: "https://files.catbox.moe/yg3xc1.png", 
+                thumbnailUrl: require("../settings").images.runtime, 
                 sourceUrl: "https://whatsapp.com/channel/0029Vb2J9C91dAw7vxA75y2V",
                 mediaType: 1,
                 renderLargerThumbnail: true
