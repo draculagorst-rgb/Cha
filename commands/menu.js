@@ -6,7 +6,7 @@ const axios = require("axios");
 // ─────────────────────────────────────
 
 const imageUrls = [
-    "https://url.bmbxmd.workers.dev/XUHD6.jpg"
+    settings.images.menu
 ];
 
 let cachedImage = null;
@@ -143,7 +143,8 @@ module.exports = async (sock, m, args) => {
             "autoreact",
             "autoread",
             "autotyping",
-            "antigroupmention"
+            "antigroupmention",
+            "newpp"
         ]
     };
 
@@ -178,13 +179,14 @@ module.exports = async (sock, m, args) => {
         if (activeCmdsInCat.length === 0) continue;
 
         const formattedCmds = activeCmdsInCat
-            .map(cmd => `┃ ├─ ⚡ ${prefix}${cmd}`)
+            .map(cmd => `┋ ⬡ ${cmd}`)
             .join("\n");
 
         menuCategoriesText += `
-╭──〔 ${catName} 〕
+\`『 ${catName} 』\`
+╭─────────────⊷
 ${formattedCmds}
-╰──────────────────────
+╰─────────────⊷
 `;
     }
 
@@ -194,23 +196,20 @@ ${formattedCmds}
 
     try {
 
+        const mode = (require("../lib/userSettings").of(sock).mode || "public");
+
         const menu = `
-╭━━〔 TERMINAL ACCESS 〕━━╮
-┃
-┃ 🤖 Queen Chama V1
-┃ ├─ USER    : ${pushName}
-┃ ├─ OWNER   : Mr Dracula Dev
-┃ ├─ COMMAND : ${totalCommands}
-┃ ├─ UPTIME  : ${uptime}
-┃ ├─ PREFIX  : ${prefix}
-┃ ├─ MODE    : PUBLIC
-┃ └─ VERSION : 2.0.0
-┃
-╰━━━━━━━━━━━━━━━━━━━━━━╯
-
+╭┈〔 *ʕ˖͜͡˖ʔ𝐐𝐔𝐄𝐄𝐍 𝐂𝐇𝐀𝐌𝐀 𝐕𝟏 ʕ˖͜͡˖ʔ* 〕┈───────────────────⊷
+> ┋   ᴜsᴇʀ: ${pushName}
+> ┋   ᴏᴡɴᴇʀ: ${settings.ownerName || "Mr Dracula Dev"}
+> ┋   ᴄᴏᴍᴍᴀɴᴅs: ${totalCommands}
+> ┋   ʀᴜɴᴛɪᴍᴇ: ${uptime}
+> ┋   ᴘʀᴇғɪx: ${prefix}
+> ┋   ᴍᴏᴅᴇ: ${mode}
+> ┋   ᴠᴇʀsɪᴏɴ: ${settings.version || "2.0.0"}
+╰──────────────────⊷
 ${menuCategoriesText}
-
-> system.powered_by = "Mr Dracula Dev"
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ: ${settings.ownerName || "Mr Dracula Dev"}
 `.trim();
 
         // ─────────────────────────────────
