@@ -3,7 +3,7 @@ const axios = require("axios");
 
 // Picture link (downloaded once, then cached)
 const imageUrls = [
-    "https://url.bmbxmd.workers.dev/XUHD6.jpg"
+    require("../settings").images.repo
 ];
 
 let cachedImage = null;
