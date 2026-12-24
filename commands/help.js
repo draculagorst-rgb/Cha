@@ -24,7 +24,7 @@ module.exports = async (sock, m) => {
             externalAdReply: {
                 title: "👑 Queen Chama V1 HELP CENTER 👑",
                 body: "Tap here to explore the command list",
-                thumbnailUrl: "https://files.catbox.moe/vv674d.jpg",
+                thumbnailUrl: require("../settings").images.help,
                 sourceUrl: "https://whatsapp.com/channel/0029Vb2J9C91dAw7vxA75y2V",
                 mediaType: 1,
                 renderLargerThumbnail: true // Makes the image appear large
