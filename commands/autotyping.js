@@ -19,4 +19,4 @@ module.exports = async (sock, m, args) => {
     await sock.sendMessage(chatId, {
         text: `⌨️ *Auto-Typing System:* ${status === "on" ? "Activated! ✅" : "Deactivated! ❌"}`
     }, { quoted: m });
-};
+}
