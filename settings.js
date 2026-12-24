@@ -8,7 +8,7 @@ module.exports = {
   version: "2.0.0",
   maxSessions: 20,
   countMainSession: false, // true = le compteur du site compte aussi le numéro principal du bot
-  newsletterJid: "120363407561123100@newsletter",
+  newsletterJid: "120363432057719639@newsletter",
   
   // 🖼️ IMAGE LINKS (change them here, every command uses these)
   images: {
