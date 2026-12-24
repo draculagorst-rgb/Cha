@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queen Chama V1 - Connect your WhatsApp</title>
+<style>
+:root{--bg:#07030f;--card:rgba(14,8,30,.88);--ink:#f6efff;--mute:#a58fd0;--neon:#b026ff;--neon2:#d96bff;--ok:#4ade80;--err:#ff6b8a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{min-height:100vh;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+.page{position:relative;width:100%;max-width:520px;min-height:100vh;overflow:hidden;padding:14px 16px 28px;isolation:isolate}
+/* fond : image (optionnelle) + dégradé violet */
+.bg{position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 20% 10%,#4b0f8f 0,transparent 55%),radial-gradient(circle at 90% 60%,#3a0a70 0,transparent 50%),linear-gradient(#0b0518,#07030f);background-size:cover;background-position:left top}
+.bg.has-img{background-size:cover;background-position:left top}
+.veil{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,3,15,.15),rgba(7,3,15,.85) 62%)}
+.deco{position:absolute;z-index:-1;font-size:1.7rem;filter:drop-shadow(0 0 8px var(--neon));opacity:.9}
+/* barre du haut */
+.top{display:flex;justify-content:space-between;align-items:center}
+.burger{width:46px;height:40px;border-radius:12px;border:2px solid var(--neon);background:rgba(20,8,45,.7);box-shadow:0 0 14px rgba(176,38,255,.6);display:grid;place-content:center;gap:5px}
+.burger i{display:block;width:22px;height:3px;border-radius:2px;background:#fff}
+.brand{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border:1px solid rgba(176,38,255,.6);border-radius:999px;background:rgba(20,8,45,.7);font-weight:700;font-size:.95rem}
+.avatar{width:36px;height:36px;border-radius:50%;border:2px solid var(--neon);background:#20104a center/cover;display:grid;place-content:center;font-size:1.1rem}
+/* héros */
+.hero{margin-top:18px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
+.logo-wrap{position:relative;justify-self:center}
+.logo{width:150px;height:150px;border-radius:22px;border:3px solid var(--neon2);box-shadow:0 0 22px var(--neon),inset 0 0 18px rgba(176,38,255,.6);background:#1a0a3a center/cover;display:grid;place-content:center;font-size:3.4rem}
+.logo img{width:100%;height:100%;object-fit:cover;border-radius:18px;display:block}
+.logo-wrap .crown{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:1.7rem;filter:drop-shadow(0 0 8px var(--neon))}
+.script{font-family:"Brush Script MT","Segoe Script","Snell Roundhand",cursive;font-style:italic;font-weight:700;line-height:.95;text-align:right;font-size:3rem;background:linear-gradient(135deg,#fff,#b9b9c9 40%,#c36bff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(176,38,255,.7))}
+.titles{text-align:center;margin-top:34px}
+.titles h1{margin:0;font-size:2.1rem;letter-spacing:1px;text-shadow:0 0 14px rgba(176,38,255,.8)}
+.titles .sub{margin:2px 0 0;font-size:.85rem;font-weight:700;letter-spacing:4px;color:#e9dcff}
+.titles .online{margin:6px 0 10px;font-family:"Brush Script MT","Segoe Script",cursive;font-style:italic;font-size:1.5rem;color:#dca7ff}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:9px 26px;border-radius:999px;border:2px solid var(--neon);background:rgba(10,4,24,.85);box-shadow:0 0 14px rgba(176,38,255,.55);font-weight:700}
+.dot{width:16px;height:16px;border-radius:50%;background:#22e05a;box-shadow:0 0 10px #22e05a}
+/* carte */
+.card{margin-top:22px;border:2px solid var(--neon);border-radius:22px;background:var(--card);box-shadow:0 0 22px rgba(176,38,255,.5);padding:16px 16px 12px}
+.card h2{margin:0 0 12px;font-size:1.05rem;letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.card h2 b{color:var(--neon2)}
+label{display:flex;align-items:center;gap:8px;margin:10px 0 6px;font-size:.85rem;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+select,input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid var(--neon);background:rgba(8,3,20,.9);color:var(--ink);font-size:1rem}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);background-position:calc(100% - 20px) 55%,calc(100% - 14px) 55%;background-size:6px 6px;background-repeat:no-repeat}
+select:focus,input:focus{outline:none;box-shadow:0 0 12px var(--neon)}
+.row{display:flex;gap:8px}
+.cc{width:96px;flex:none;text-align:center;font-weight:700}
+button{width:100%;margin-top:14px;padding:15px;border:0;border-radius:14px;color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer;background:linear-gradient(90deg,#c21bff,#7a1bd6);box-shadow:0 0 18px rgba(176,38,255,.7);display:flex;justify-content:center;align-items:center;gap:10px}
+button:disabled{opacity:.55;cursor:default}
+#out{margin-top:16px;text-align:center}
+.msg{margin:0}.err{color:var(--err)}.ok{color:var(--ok);font-weight:700}
+.code{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.code b{background:#1b0c3d;color:var(--neon2);border:1px solid var(--neon);border-radius:10px;padding:10px 12px;font-size:1.5rem;letter-spacing:2px}
+.dash{align-self:center;color:var(--mute)}
+ol{text-align:left;color:var(--mute);line-height:1.6;padding-left:20px;margin:12px 0 0;font-size:.9rem}
+.note{margin:14px 0 0;color:var(--mute);font-size:.75rem;line-height:1.5}
+.foot{margin-top:12px;border-top:1px solid rgba(176,38,255,.5);padding-top:10px;text-align:center;font-family:"Brush Script MT","Segoe Script",cursive;font-style:italic;color:#dca7ff;font-size:1.05rem}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="bg" id="bg"></div><div class="veil"></div>
+  <span class="deco" style="left:14px;top:96px">🦋</span>
+  <span class="deco" style="right:70px;top:150px">💜</span>
+  <span class="deco" style="right:20px;bottom:240px">🦋</span>
+  <span class="deco" style="left:8px;bottom:120px">🌹</span>
+  <span class="deco" style="right:6px;bottom:60px">🌹</span>
+
+  <div class="top">
+    <div class="burger" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="brand"><div class="avatar" id="avatar">👑</div><span>Queen Chama V1 👑</span></div>
+  </div>
+
+  <div class="hero">
+    <div class="logo-wrap"><div class="logo" id="logo">👑</div><span class="crown">👑</span></div>
+    <div class="script">Queen<br>Chama<br>V1</div>
+  </div>
+
+  <div class="titles">
+    <h1>QUEEN CHAMA V1</h1>
+    <p class="sub">MULTI DEVICE WHATSAPP BOT</p>
+    <p class="online">Always Online</p>
+    <span class="pill"><span class="dot"></span><span><span id="count">…</span> connected</span></span>
+  </div>
+
+  <section class="card">
+    <h2>👑 Pair your <b>WhatsApp</b> number</h2>
+    <label for="country">🌐 Country</label>
+    <select id="country"><option value="">— Select country —</option></select>
+    <label for="num">💬 WhatsApp number</label>
+    <div class="row">
+      <input class="cc" id="cc" value="+" readonly aria-label="Country code">
+      <input id="num" type="tel" inputmode="numeric" placeholder="XXXX" autocomplete="tel-national">
+    </div>
+    <button id="go">Connect WhatsApp ➤</button>
+    <div id="out" aria-live="polite"></div>
+    <p class="note">By connecting your number you allow the bot to use your WhatsApp account and to save your session so it can reconnect automatically. You can remove it anytime from Linked devices.</p>
+    <div class="foot">👑 Queen Chama V1 • Royal Bot 👑</div>
+  </section>
+</div>
+
+<script>
+// ====================================================
+//  ⚙️ IMAGES : colle tes liens ici (laisse "" pour garder le design sans image)
+// ====================================================
+const IMG_BACKGROUND = ""; // grande image de fond (ex: le personnage à gauche)
+const IMG_LOGO       = ""; // image carrée au centre (logo / photo de profil du bot)
+// ====================================================
+
+const COUNTRIES = [["Haiti","509"],["Dominican Republic","1809"],["United States","1"],["Canada","1"],["France","33"],["Belgium","32"],["Switzerland","41"],["Mexico","52"],["Brazil","55"],["Argentina","54"],["Colombia","57"],["Chile","56"],["Peru","51"],["Venezuela","58"],["Cuba","53"],["Jamaica","1876"],["Puerto Rico","1787"],["Guadeloupe","590"],["Martinique","596"],["French Guiana","594"],["United Kingdom","44"],["Ireland","353"],["Spain","34"],["Portugal","351"],["Italy","39"],["Germany","49"],["Netherlands","31"],["Luxembourg","352"],["Poland","48"],["Romania","40"],["Russia","7"],["Ukraine","380"],["Turkey","90"],["Morocco","212"],["Algeria","213"],["Tunisia","216"],["Egypt","20"],["Senegal","221"],["Mali","223"],["Ivory Coast","225"],["Burkina Faso","226"],["Niger","227"],["Togo","228"],["Benin","229"],["Guinea","224"],["Cameroon","237"],["Gabon","241"],["Congo","242"],["DR Congo","243"],["Madagascar","261"],["Nigeria","234"],["Ghana","233"],["Kenya","254"],["Tanzania","255"],["Uganda","256"],["Ethiopia","251"],["South Africa","27"],["Saudi Arabia","966"],["United Arab Emirates","971"],["Qatar","974"],["Israel","972"],["Pakistan","92"],["India","91"],["Bangladesh","880"],["Indonesia","62"],["Malaysia","60"],["Philippines","63"],["Vietnam","84"],["Thailand","66"],["China","86"],["Japan","81"],["South Korea","82"],["Australia","61"],["New Zealand","64"]];
+
+const $ = (id) => document.getElementById(id);
+const sel = $("country"), cc = $("cc"), num = $("num"), go = $("go"), out = $("out");
+let poll = null;
+
+if (IMG_BACKGROUND) { $("bg").style.backgroundImage = "url(" + JSON.stringify(IMG_BACKGROUND) + ")"; }
+function putImg(el, src) {
+  if (!src) return;
+  const img = document.createElement("img"); img.src = src; img.alt = "";
+  img.onerror = () => img.remove();
+  el.textContent = ""; el.appendChild(img);
+}
+putImg($("logo"), IMG_LOGO);
+putImg($("avatar"), IMG_LOGO);
+
+COUNTRIES.forEach(([name, code], i) => {
+  const o = document.createElement("option");
+  o.value = code; o.textContent = name + " (+" + code + ")";
+  sel.appendChild(o);
+});
+sel.addEventListener("change", () => { cc.value = sel.value ? "+" + sel.value : "+"; });
+
+// Nombre total de sessions (lu depuis GitHub par le serveur)
+async function loadCount() {
+  try {
+    const r = await fetch("/api/count");
+    const { connected } = await r.json();
+    $("count").textContent = Number(connected).toLocaleString("en-US");
+  } catch { $("count").textContent = "—"; }
+}
+loadCount(); setInterval(loadCount, 60000);
+
+function say(text, cls) {
+  out.replaceChildren();
+  const p = document.createElement("p"); p.className = "msg " + (cls || ""); p.textContent = text; out.appendChild(p);
+}
+function showCode(code) {
+  out.replaceChildren();
+  const box = document.createElement("div"); box.className = "code";
+  const parts = code.replace(/[^A-Za-z0-9]/g, "").match(/.{1,4}/g) || [code];
+  parts.forEach((part, i) => {
+    if (i) { const d = document.createElement("span"); d.className = "dash"; d.textContent = "-"; box.appendChild(d); }
+    const b = document.createElement("b"); b.textContent = part; box.appendChild(b);
+  });
+  out.appendChild(box);
+  const ol = document.createElement("ol");
+  ["Open WhatsApp > Linked devices", "Tap “Link a device”", "Choose “Link with phone number instead”", "Enter the code above"].forEach((t) => {
+    const li = document.createElement("li"); li.textContent = t; ol.appendChild(li);
+  });
+  out.appendChild(ol);
+}
+function watch(number) {
+  clearInterval(poll);
+  const end = Date.now() + 3 * 60 * 1000;
+  poll = setInterval(async () => {
+    try {
+      const r = await fetch("/api/status?number=" + encodeURIComponent(number));
+      const { state } = await r.json();
+      if (state === "connected") { clearInterval(poll); say("✅ Connected! Send .menu to the bot to start.", "ok"); loadCount(); }
+      else if (state === "none" || Date.now() > end) { clearInterval(poll); say("Code expired. Request a new one.", "err"); }
+    } catch {}
+  }, 3000);
+}
+
+go.addEventListener("click", async () => {
+  if (!sel.value) return say("Select your country first.", "err");
+  const local = num.value.replace(/\D/g, "").replace(/^0+/, "");
+  const number = sel.value + local;
+  if (local.length < 4) return say("Enter your WhatsApp number.", "err");
+  go.disabled = true; say("Generating your code...");
+  try {
+    const r = await fetch("/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ number }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Error");
+    showCode(data.code); watch(number);
+  } catch (e) { say(e.message, "err"); }
+  finally { go.disabled = false; }
+});
+</script>
+</body>
+</html>
