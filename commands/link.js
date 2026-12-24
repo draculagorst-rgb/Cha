@@ -18,7 +18,7 @@ module.exports = async (sock, m) => {
         try {
             groupProfilePic = await sock.profilePictureUrl(chatId, 'image');
         } catch {
-            groupProfilePic = "https://files.catbox.moe/3dwe96.jpg"; // Default fallback image
+            groupProfilePic = require("../settings").images.groupPp; // Default fallback image
         }
 
         const response = `╭━━━〔 *Queen Chama V1 GROUP LINK* 〕━━━⡱
