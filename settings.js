@@ -2,11 +2,12 @@ module.exports = {
   // 🤖 BASIC INFO
   botName: "Queen Chama V1 👑",
   ownerName: "Mr Dracula Dev",
-  ownerNumber: "18295802916",
-  sudoNumbers: ["18295802916"],
+  ownerNumber: "+923556208269",
+  sudoNumbers: ["+923556208269"],
   prefix: ".",
   version: "2.0.0",
   maxSessions: 20,
+  countMainSession: false, // true = le compteur du site compte aussi le numéro principal du bot
   newsletterJid: "120363407561123100@newsletter",
   
   // 🖼️ IMAGE LINKS (change them here, every command uses these)
