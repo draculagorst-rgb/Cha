@@ -4,9 +4,7 @@
 
 <br/>
 
-<img src="https://readme-typing-svg.herokuapp.com?font=Fira+Code&weight=700&size=28&duration=4000&pause=1000&color=00FFCC&center=true&vCenter=true&width=800&lines=Queen Chama V1+✨+WhatsApp+Bot;30%2B+Advanced+Features+🔥;Fast+•+Lightweight+•+Customizable" alt="Typing animation"/>
 
-<br/>
 
 ![Baileys](https://img.shields.io/badge/Baileys-WhatsApp_MD-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-JavaScript-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
