@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://url.bmbxmd.workers.dev/XUHD6.jpg" width="200" alt="Queen Chama V1 Logo" style="border-radius:50%"/>
+<img src="https://files.catbox.moe/h6a65q.jpeg" width="200" alt="Queen Chama V1 Logo" style="border-radius:50%"/>
 
 <br/>
 
