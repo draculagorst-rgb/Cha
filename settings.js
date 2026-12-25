@@ -21,16 +21,20 @@
     allSessions: true // s'applique quand la personne envoie .menu : au numéro principal, et à chaque numéro lié sur son propre numéro | false = numéro principal seulement
   },
   
+    
+    
+
   // 🖼️ IMAGE LINKS (change them here, every command uses these)
   images: {
-    menu: "https://url.bmbxmd.workers.dev/XUHD6.jpg",     // .menu
-    alive: "https://url.bmbxmd.workers.dev/XUHD6.jpg",    // .alive
-    repo: "https://url.bmbxmd.workers.dev/XUHD6.jpg",     // .repo
-    status: "https://files.catbox.moe/vv674d.jpg",        // message "connected" sent to the owner
-    help: "https://files.catbox.moe/vv674d.jpg",          // .help thumbnail
-    runtime: "https://files.catbox.moe/yg3xc1.png",       // .runtime thumbnail
-    groupPp: "https://files.catbox.moe/3dwe96.jpg"        // .link : fallback group picture (no group pp)
+    menu: "https://files.catbox.moe/d1absb.jpeg",     // .menu
+    alive: "https://files.catbox.moe/h6a65q.jpeg",    // .alive
+    repo: "https://files.catbox.moe/h6a65q.jpeg",     // .repo
+    status: "https://files.catbox.moe/eao4t8.jpeg",        // message "connected" sent to the owner
+    help: "https://files.catbox.moe/h6a65q.jpeg",          // .help thumbnail
+    runtime: "https://files.catbox.moe/eao4t8.jpeg",       // .runtime thumbnail
+    groupPp: "https://files.catbox.moe/d1absb.jpeg"        // .link : fallback group picture (no group pp)
   },
+ 
   aliveAudio: "https://files.catbox.moe/pframr.mp3",       // .alive audio
 
   // ⚙️ SYSTEM & ENVIRONMENT
