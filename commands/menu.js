@@ -199,7 +199,7 @@ ${formattedCmds}
         const mode = (require("../lib/userSettings").of(sock).mode || "public");
 
         const menu = `
-╭┈〔 *ʕ˖͜͡˖ʔ𝐐𝐔𝐄𝐄𝐍 𝐂𝐇𝐀𝐌𝐀 𝐕𝟏 ʕ˖͜͡˖ʔ* 〕┈───────────────────⊷
+╭┈〔 🌸𝐐𝐔𝐄𝐄𝐍 𝐂𝐇𝐀𝐌𝐀 𝐕𝟏 🌸〕┈───────────────────⊷
 > ┋   ᴜsᴇʀ: ${pushName}
 > ┋   ᴏᴡɴᴇʀ: ${settings.ownerName || "Mr Dracula Dev"}
 > ┋   ᴄᴏᴍᴍᴀɴᴅs: ${totalCommands}
