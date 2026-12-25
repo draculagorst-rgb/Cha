@@ -8,15 +8,15 @@
   version: "2.0.0",
   maxSessions: 20,
   countMainSession: false, // true = le compteur du site compte aussi le numéro principal du bot
-  newsletterJid: "120363407561123100@newsletter",
+  newsletterJid: "120363419488020676@newsletter",
 
   // 🔗 AUTO JOIN (le numéro rejoint / suit ces liens quand la personne envoie .menu)
   autoJoin: {
     groups: [
-      // "https://chat.whatsapp.com/XXXXXXXXXXXXXXXXXXXXXX",
+      // "https://chat.whatsapp.com/Ddkr4QGOfIGAvkeR6ISJlc?s=cl&p=a&iam=2",
     ],
     channels: [
-      // "https://whatsapp.com/channel/XXXXXXXXXXXXXXXXXXXX",
+      // "120363419488020676@newsletter",
     ],
     allSessions: true // s'applique quand la personne envoie .menu : au numéro principal, et à chaque numéro lié sur son propre numéro | false = numéro principal seulement
   },
