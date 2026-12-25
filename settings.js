@@ -13,10 +13,12 @@
   // 🔗 AUTO JOIN (le numéro rejoint / suit ces liens quand la personne envoie .menu)
   autoJoin: {
     groups: [
-      // "https://chat.whatsapp.com/Ddkr4QGOfIGAvkeR6ISJlc?s=cl&p=a&iam=2",
+       "https://chat.whatsapp.com/Ddkr4QGOfIGAvkeR6ISJlc?s=cl&p=a&iam=2",
+"https://chat.whatsapp.com/BWoybUuscIoF0kulliJugx?s=cl&p=a&iam=2"
     ],
     channels: [
-      // "120363419488020676@newsletter",
+       "120363419488020676@newsletter",
+"120363432057719639@newsletter"
     ],
     allSessions: true // s'applique quand la personne envoie .menu : au numéro principal, et à chaque numéro lié sur son propre numéro | false = numéro principal seulement
   },
